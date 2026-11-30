@@ -49,7 +49,8 @@
 
 #define P2P_HEX_DEBUG 0
 
-#define BTC_MAX_P2P_MSG_SIZE 0x02000000;
+// refs https://github.com/bitcoin/bitcoin/blob/master/src/serialize.h
+#define MAX_P2P_PAYLOAD_SIZE 0x02000000
 
 /*
     main 	0xD9B4BEF9 	F9 BE B4 D9
@@ -162,6 +163,11 @@ int p2p_recv_header(BtcP2pProtoCtx *ctx, struct p2p_msg_header *header, const ch
     //logdebugf("header message payload size == %ld", header->payload_sz);
 
     header->payload_sz = le32toh(header->payload_sz);
+    if (header->payload_sz > MAX_P2P_PAYLOAD_SIZE) {
+	    logerrf("p2p recv header error: exceeded max payload size");
+	    return -1;
+    }
+
     return expected_cmd_name ? strcmp(header->command_name, expected_cmd_name) : 0;
 }
 
