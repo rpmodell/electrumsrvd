@@ -27,15 +27,17 @@
  *
  */
 
+#include "bitcoin_common.h"
+#include "util.h"
+
 #include <string.h>
 #include <endian.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-#include "util.h"
-#include "bitcoin_common.h"
+#include <limits.h>
 
 #define TX_FLAGS_IS_WITNESS(F) (flags & 1)
+#define MAX_COUNT 2500000
 
 /*
  * Refs https://github.com/jonasschnelli/bitcoincore-indexd/blob/master/src/libbtc/src/serialize.c
@@ -171,6 +173,9 @@ int btc_parse_tx(BtcTx *tx, uint8_t **block_ptr, uint8_t *block_end_ptr)
         }
     }
 
+    if (tx_in_count > MAX_COUNT)
+        goto tx_parse_fail;
+
     if (tx_in_count > 0) {
         tx->tx_in = (BtcTxIn*) malloc(tx_in_count * sizeof(BtcTxIn));
         for (itx = 0; itx < tx_in_count; itx++) {
@@ -218,6 +223,9 @@ int btc_parse_tx(BtcTx *tx, uint8_t **block_ptr, uint8_t *block_end_ptr)
             goto tx_parse_fail;
 
     *block_ptr += btc_read_varint((*block_ptr), &tx_out_count);
+    if (tx_out_count > MAX_COUNT)
+        goto tx_parse_fail;
+
     if (tx_out_count > 0) {
         tx->tx_out = (BtcTxOut*) malloc(tx_out_count * sizeof(BtcTxOut));
         for (itx = 0; itx < tx_out_count; itx++) {
@@ -308,11 +316,20 @@ size_t btc_parse_txs(BtcTx **txs_ptr, uint8_t *block, size_t block_sz)
     uint8_t *block_ptr = block;
     uint8_t *block_end_ptr = block + block_sz;
     block_ptr += BLOCK_HEADER_SIZE; //skip block header
+    if (block_sz > MAX_BLOCK_SERIALIZED_SIZE) {
+        // corrupted or wrong block
+        return 0;
+    }
+
     if (block_ptr + 1 > block_end_ptr)
         return 0;
 
     uint64_t txns = 0;
     block_ptr += btc_read_varint(block_ptr, &txns);
+    if (txns > MAX_COUNT) {
+        // corrupted block
+        return 0;
+    }
 
     *txs_ptr = (BtcTx*) malloc(txns * sizeof(BtcTx));
 

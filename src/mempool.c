@@ -203,7 +203,7 @@ size_t mempool_lookup_utxos(MempoolCache *mc_ptr, const uint8_t *scripthash, Utx
                 utxo->tx_index = 0;
                 utxo->tx_pos = itx;
                 utxo->value = e->tx.tx_out[itx].value;
-                memcpy(utxo->txhash, e->tx.txid, 8);
+                memcpy(utxo->txhash, e->tx.txid, 32);
                 memcpy(utxo->txid_prefix, e->tx.txid, 8);
             }
         }

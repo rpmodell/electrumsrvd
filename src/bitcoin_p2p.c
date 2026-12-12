@@ -51,6 +51,7 @@
 
 // refs https://github.com/bitcoin/bitcoin/blob/master/src/serialize.h
 #define MAX_P2P_PAYLOAD_SIZE 0x02000000
+#define MAX_VECTOR_ALLOCATE  5000000
 
 /*
     main 	0xD9B4BEF9 	F9 BE B4 D9
@@ -478,6 +479,10 @@ int p2p_get_headers_heashes(BtcP2pProtoCtx *ctx, HashesVec *out_hashes, uint8_t 
 
     uint64_t tx_count, headers_sz = 0;
     msgbufp += btc_read_varint(msgbufp, &headers_sz);
+    if (headers_sz > MAX_VECTOR_ALLOCATE) {
+        ret = -1;
+        goto get_headers_heashes_end;
+    }
 
     hashes_vec_reserve(out_hashes, headers_sz);
     for (i = 0; i < headers_sz; i++) {

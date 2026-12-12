@@ -325,7 +325,7 @@ int prefetch_blocks2(BitcoinRpcCtx *btc_rpc_ctx, BtcP2pProtoCtx *p2p_ctx, TXDB *
 
         // ask new headers using getheaders p2p
         if (p2p_get_headers_heashes(p2p_ctx, &block_hashes, locator.v, locator.size, NULL) < 0) {
-            logdebugf("block sync: receive block hashes fail: %s %s", strerror(errno));
+            logdebugf("block sync: receive block hashes fail: %s", strerror(errno));
             ret = SYNC_P2P_ERROR;
             goto sync_round_end;
         }
