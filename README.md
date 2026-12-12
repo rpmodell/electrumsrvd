@@ -47,5 +47,8 @@ pytest tests/test_wallet_integration.py
 - For now at least, electrumsrvd must be intended to be used in a small scale home or friends environment it is not meant for a enterprise service level
 - Currencies different from BTC are not supported for now
 
+### Credits
+* Luigi Origa <luigi.origa@gmail.com> [Security] Reported a potential denial-of-service vulnerability, Block Parsing vulnerabilities 
+
 ### Irc channels
 * #electrumsrvd_irc on irc.darkscience.net
