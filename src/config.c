@@ -27,6 +27,7 @@
  * 
  */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -44,18 +45,6 @@
 #define DEFAULT_BANNER "electrumsrvd v0.8"
 #define DEFAULT_LISTEN_PORT 50001
 #define DEFAULT_CACAHE_SIZE (64*1048576)
-
-static inline char *str_trim(char *str)
-{
-    size_t i, v;
-    for (i = 0, v = 0; i < strlen(str); i++) {
-		if (str[i] != ' ' && str[i] != '\t')
-			str[v++] = str[i];
-    }
-			
-	str[v] = '\0';
-	return str;
-}
 
 void configs_init(Configs *configs)
 {
@@ -116,6 +105,8 @@ void configs_free(Configs *configs)
 void configs_print(Configs *configs)
 {
     printf("Configs = {\n");
+    printf("\tlog_file_path=%s\n", configs->log_file_path);
+    printf("\tpid_file_path=%s\n", configs->pid_file_path);
     printf("\tbitcoin_p2p=%s:%d\n", configs->bitcoin_p2p_addr, configs->bitcoin_p2p_port);
     printf("\tbitcoin_auth=[auth=%s, cookie=%d]\n", configs->bitcoin_rpc_auth, configs->bitcoin_rpc_auth_cookie);
     printf("\tbitcoin_rpc_host=%s\n", configs->bitcoin_rpc_host);
@@ -183,22 +174,24 @@ int configs_parse_file(Configs *configs, const char *fpath)
     char line_buf[1024];
 	while (fgets(line_buf, sizeof(line_buf), fp) != NULL) {
 		lineno++;
-		char *endl_ptr = strchr(line_buf, '\n');
+		char *line_bufp = line_buf;
+		char *endl_ptr = strchr(line_bufp, '\n');
 		if (!endl_ptr) goto parse_fail;
 		
 		(*endl_ptr) = '\0';
+
+		while (*line_bufp != '\0' && isspace(*line_bufp))
+            line_bufp++;
 		
-		str_trim(line_buf);
-		
-		endl_ptr = strchr(line_buf, '#');
+		endl_ptr = strchr(line_bufp, '#');
 		if (endl_ptr)
 			(*endl_ptr) = '\0';
 			
 		if (strlen(line_buf)) {
-			char *key = strtok(line_buf, "=");
+			char *key = strtok(line_buf, " \t");
 			if (!key) goto parse_fail;
 				
-			char *value = strtok(NULL, "=");
+			char *value = strtok(NULL, " \t");
 			if (!key) goto parse_fail;
 
             if (!strcmp(key, "log_file_path")) {

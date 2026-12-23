@@ -119,6 +119,8 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
+    configs_print(&configs);
+
     switch (configs_check(&configs, daemon)) {
     case -1:
         logerrf("error: invalid configuration detected: bitcoind_rpc_auth or bitcoind_rpc_cookie_file option is mandatory");
