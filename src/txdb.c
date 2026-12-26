@@ -457,11 +457,14 @@ static int hashesdb_cache_get(TXDB *dbptr, uint32_t height, uint16_t tx_index, u
 static void hashesdb_cache_put(TXDB *dbptr, uint32_t height, uint16_t tx_index, uint8_t *hash)
 {
 	size_t i, idx;
-        idx = dbptr->hashesdb.cache_sz;
+  idx = dbptr->hashesdb.cache_sz;
 	if (dbptr->hashesdb.cache_capacity < dbptr->hashesdb.cache_max) {
 		if (idx + 1 >= dbptr->hashesdb.cache_capacity) {
 			dbptr->hashesdb.cache_capacity = MAX(1, dbptr->hashesdb.cache_capacity * 2);
-			dbptr->hashesdb.cache = realloc(dbptr->hashesdb.cache, dbptr->hashesdb.cache_capacity * sizeof(*dbptr->hashesdb.cache));
+			dbptr->hashesdb.cache = realloc(
+				dbptr->hashesdb.cache, 
+				dbptr->hashesdb.cache_capacity * sizeof(*dbptr->hashesdb.cache)
+			);
 		}
 
 		dbptr->hashesdb.cache_sz++;
@@ -471,10 +474,13 @@ static void hashesdb_cache_put(TXDB *dbptr, uint32_t height, uint16_t tx_index, 
 		 * the seen count is increased every time a txid is requested
 		 * from the cache.
 		 */
-		idx = USHRT_MAX;
+		idx = 0;
+		uint32_t least_seen = UINT_MAX;
 		for (i = 0; i < dbptr->hashesdb.cache_sz; i++) {
-			if (dbptr->hashesdb.cache[i].seen < idx)
-				idx = dbptr->hashesdb.cache[i].seen;
+			if (dbptr->hashesdb.cache[i].seen < least_seen) {
+				least_seen = dbptr->hashesdb.cache[i].seen;
+				idx = i;
+			}
 		}
 	}
 	

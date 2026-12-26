@@ -87,9 +87,9 @@ typedef struct {
         size_t cache_sz;
         struct {
             uint8_t hash[32];
+            uint32_t seen;
             uint32_t height;
             uint16_t tx_index;
-            uint16_t seen;
         } *cache;
    } hashesdb;
 } TXDB;
