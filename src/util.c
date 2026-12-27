@@ -34,7 +34,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <assert.h>
 #include <openssl/sha.h>
+#include <openssl/evp.h>
 
 const char *jsonrpc_strerror(long code)
 {
@@ -75,46 +77,47 @@ char *str_clone(const char *str)
 
 int sha256(uint8_t *hash, const void *data, size_t data_sz)
 {
-	SHA256_CTX sha256;
-	SHA256_Init(&sha256);
-	SHA256_Update(&sha256, data, data_sz);
-    return SHA256_Final(hash, &sha256);
+    return SHA256(data, data_sz, hash) == NULL;
 }
 
 int double_sha256(uint8_t *hash, const uint8_t *data, size_t data_sz)
 {
     uint8_t tmp[32];
-    sha256(tmp, data, data_sz);
-    return sha256(hash, tmp, 32);
+    SHA256(data, data_sz, tmp);
+    return SHA256(tmp, 32, hash) == NULL;
 }
 
 int double_sha256_concat2(uint8_t *hash, const uint8_t *data1, size_t data1_sz, const uint8_t *data2, size_t data2_sz)
 {
     uint8_t tmp[32];
-    SHA256_CTX sha256;
-    SHA256_Init(&sha256);
-    SHA256_Update(&sha256, data1, data1_sz);
-    SHA256_Update(&sha256, data2, data2_sz);
-    SHA256_Final(tmp, &sha256);
+    unsigned int hash_len = 0;
+    
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex2(ctx, EVP_sha256(), NULL);
+    EVP_DigestUpdate(ctx, data1, data1_sz);
+    EVP_DigestUpdate(ctx, data2, data2_sz);
+    EVP_DigestFinal_ex(ctx, tmp, &hash_len);
+    EVP_MD_CTX_free(ctx);
+    assert(hash_len == 32);
 
-    SHA256_Init(&sha256);
-    SHA256_Update(&sha256, tmp, sizeof(tmp));
-    return SHA256_Final(hash, &sha256);
+    return SHA256(tmp, 32, hash) == NULL;
 }
 
 int double_sha256_concat3(uint8_t *hash, const void *data1, size_t data1_sz, const void *data2, size_t data2_sz, const void *data3, size_t data3_sz)
 {
     uint8_t tmp[32];
-    SHA256_CTX sha256;
-    SHA256_Init(&sha256);
-    SHA256_Update(&sha256, data1, data1_sz);
-    SHA256_Update(&sha256, data2, data2_sz);
-    SHA256_Update(&sha256, data3, data3_sz);
-    SHA256_Final(tmp, &sha256);
+    unsigned int hash_len = 0;
+    
+    EVP_MD_CTX *ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex2(ctx, EVP_sha256(), NULL);
+    EVP_DigestUpdate(ctx, data1, data1_sz);
+    EVP_DigestUpdate(ctx, data2, data2_sz);
+    EVP_DigestUpdate(ctx, data3, data3_sz);
+    EVP_DigestFinal_ex(ctx, tmp, &hash_len);
+    EVP_MD_CTX_free(ctx);
+    assert(hash_len == 32);
 
-    SHA256_Init(&sha256);
-    SHA256_Update(&sha256, tmp, sizeof(tmp));
-    return SHA256_Final(hash, &sha256);
+    return SHA256(tmp, 32, hash) == NULL;
 }
 
 uint8_t *bytesinv(uint8_t *arr, size_t sz)
